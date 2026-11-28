@@ -537,11 +537,11 @@ public class MainActivity extends Activity {
         LinearLayout dev = Ui.card(this);
         dev.setGravity(Gravity.CENTER_HORIZONTAL);
         dev.addView(Ui.section(this, "DEVELOPER"));
-        dev.addView(Ui.tv(this, "Razibul Islam", 19, Ui.WHITE, true), Ui.lp(this, 10));
+        dev.addView(Ui.tv(this, "Soft Studio BD", 19, Ui.WHITE, true), Ui.lp(this, 10));
         LinearLayout icons = new LinearLayout(this);
         icons.setOrientation(LinearLayout.HORIZONTAL);
         icons.setGravity(Gravity.CENTER);
-        icons.addView(iconBtn(R.drawable.ic_github, "https://github.com/razibulislamn1"));
+        icons.addView(iconBtn(R.drawable.ic_github, "https://github.com/softstudiobd"));
         icons.addView(iconBtn(R.drawable.ic_facebook, "https://facebook.com/razibul.n1"));
         dev.addView(icons, Ui.lp(this, 14));
         root.addView(dev, Ui.lp(this, 22));

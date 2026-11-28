@@ -1,6 +1,6 @@
 # Contributors
 
-- **Razibul Islam** — author and owner of NetPulse.
+- **Soft Studio BD** — author and owner of NetPulse.
 - **Muse** — development assistance.
 - **Claude** — development assistance.
 

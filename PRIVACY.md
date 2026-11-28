@@ -27,4 +27,4 @@ Only your settings (theme, size, position, data-plan limit, billing day) in the 
 Revoke any permission in Android settings, or uninstall the app, and all of its data is removed.
 
 ## Contact
-Razibul Islam - https://github.com/razibulislamn1
+Soft Studio BD - https://github.com/softstudiobd

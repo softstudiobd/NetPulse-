@@ -60,7 +60,7 @@ Allow Notifications, allow Usage access, set Battery to *Unrestricted*, and turn
 Autostart ON if your phone has that setting.
 
 ## Contributors
-- **Razibul Islam** — author and owner
+- **Soft Studio BD** — author and owner
 - **Muse** — development assistance
 - **Claude** — development assistance
 
@@ -68,7 +68,7 @@ Contributors are credited here for development assistance only. They are not
 GitHub collaborators and have no repository access.
 
 ## License
-[PolyForm Noncommercial 1.0.0](LICENSE) (c) 2026 Razibul Islam.
+[PolyForm Noncommercial 1.0.0](LICENSE) (c) 2026 Soft Studio BD.
 
 Anyone may use and modify NetPulse freely for noncommercial purposes.
 Commercial use is **not** allowed — you may not sell NetPulse, sell a
