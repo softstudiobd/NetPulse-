@@ -3,7 +3,6 @@ package com.razibul.NetPulse;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
-import android.graphics.Typeface;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -47,12 +46,13 @@ final class Overlay {
             boolean bits = p.getBoolean("bits", false);
             int show = p.getInt("show", Prefs.SHOW_BOTH);
             int unit = Prefs.unitMode(p);
+            boolean shortUnits = Prefs.shortUnits(p);
             String text;
             if (show == Prefs.SHOW_BOTH) {
                 text = "\u2193" + Fmt.compactFixed(d, bits, unit) + "\n\u2191" + Fmt.compactFixed(u, bits, unit);
             } else {
                 float v = show == Prefs.SHOW_UP ? u : show == Prefs.SHOW_TOTAL ? d + u : d;
-                String[] f = Fmt.speedFixed(v, bits, unit);
+                String[] f = Fmt.speedFixed(v, bits, unit, shortUnits);
                 text = f[0] + "\n" + f[1];
             }
             float scale = Math.max(60, Math.min(250, p.getInt("iconScale", 100))) / 100f;
@@ -76,9 +76,8 @@ final class Overlay {
                 lp.gravity = Gravity.TOP | Gravity.START;
                 lp.y = 0;
             }
-            tv.setTypeface(Typeface.create(IconArt.FONTS[Math.max(0,
-                    Math.min(IconArt.FONTS.length - 1, p.getInt("font", 0)))],
-                    p.getBoolean("bold", true) ? Typeface.BOLD : Typeface.NORMAL));
+            tv.setTypeface(IconArt.typefaceFor(p));
+            tv.setLetterSpacing(Prefs.spacing(p) / 100f);
             // fixed size: depends only on the user's size setting, never on the value
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f * scale);
             tv.setTextColor(color);

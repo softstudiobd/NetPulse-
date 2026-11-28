@@ -113,4 +113,59 @@ final class Prefs {
     static int alertB(SharedPreferences p) {
         return Math.max(90, Math.min(100, p.getInt("alertB", 100)));
     }
+
+    // ---- v4.5: icon studio ----
+
+    /** Status-icon canvas width: 0 = narrow (72px), 1 = normal (96), 2 = wide (144), 3 = extra wide (192). */
+    static int iconWidth(SharedPreferences p) {
+        return Math.max(0, Math.min(3, p.getInt("iconWidth", 1)));
+    }
+
+    /** Canvas width in px for the icon-width setting. Height is always 96. */
+    static int iconWidthPx(SharedPreferences p) {
+        return new int[]{72, 96, 144, 192}[iconWidth(p)];
+    }
+
+    /**
+     * Font weight: 0 = Thin, 1 = Normal, 2 = Bold, 3 = Heavy. Migrates the old "bold" toggle once:
+     * bold on -> Bold, bold off -> Normal. Afterwards the "bold" key is ignored.
+     */
+    static int weight(SharedPreferences p) {
+        if (!p.contains("weight") && p.contains("bold")) {
+            int w = p.getBoolean("bold", true) ? 2 : 1;
+            p.edit().putInt("weight", w).apply();
+            return w;
+        }
+        return Math.max(0, Math.min(3, p.getInt("weight", 2)));
+    }
+
+    /** Letter spacing in hundredths of an em: -6 (-0.06) .. +12 (+0.12). Default 0. */
+    static int spacing(SharedPreferences p) {
+        return Math.max(-6, Math.min(12, p.getInt("spacing", 0)));
+    }
+
+    /** Dual-style arrow size: 0 = small, 1 = normal, 2 = large. */
+    static int arrowSize(SharedPreferences p) {
+        return Math.max(0, Math.min(2, p.getInt("arrowSize", 1)));
+    }
+
+    /** Short units ("K/s" instead of "KB/s") in the icon and the app's speed readouts. */
+    static boolean shortUnits(SharedPreferences p) {
+        return p.getBoolean("shortUnits", false);
+    }
+
+    /**
+     * Icon text colour: -1 = follow the Accent theme, otherwise an ARGB colour. The colour shows in
+     * the overlay text, the in-app preview (when the overlay is on) and the notification shade accent.
+     * The real status-bar icon itself is always white — Android draws it in one system colour.
+     */
+    static int iconColor(SharedPreferences p) {
+        return p.getInt("iconColor", -1);
+    }
+
+    /** The colour the icon text is drawn in: the chosen icon colour, or the Accent theme colour. */
+    static int iconColour(SharedPreferences p, float bps) {
+        int c = iconColor(p);
+        return c == -1 ? color(p, bps) : c;
+    }
 }

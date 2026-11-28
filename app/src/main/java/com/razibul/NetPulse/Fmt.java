@@ -37,6 +37,27 @@ final class Fmt {
      * 2 = KB/Kbps, 3 = MB/Mbps, 4 = GB/Gbps. The unit never changes with the value.
      */
     static String[] speedFixed(float bps, boolean bits, int unit) {
+        return speedFixed(bps, bits, unit, false);
+    }
+
+    /** Same as speedFixed(), but shortUnits=true gives compact units ("K/s" instead of "KB/s"). */
+    static String[] speedFixed(float bps, boolean bits, int unit, boolean shortUnits) {
+        if (shortUnits) {
+            String[] f = speedFixed(bps, bits, unit);
+            String u = f[1];
+            if (bits) {
+                if (u.equals("bps")) return new String[]{f[0], "b"};
+                if (u.equals("Kbps")) return new String[]{f[0], "Kb"};
+                if (u.equals("Mbps")) return new String[]{f[0], "Mb"};
+                if (u.equals("Gbps")) return new String[]{f[0], "Gb"};
+            } else {
+                if (u.equals("B/s")) return new String[]{f[0], "B"};
+                if (u.equals("KB/s")) return new String[]{f[0], "K/s"};
+                if (u.equals("MB/s")) return new String[]{f[0], "M/s"};
+                if (u.equals("GB/s")) return new String[]{f[0], "G/s"};
+            }
+            return f;
+        }
         if (unit <= 0 || unit > 4) return speed(bps, bits);
         if (bits) {
             float b = bps * 8f;

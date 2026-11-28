@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
 
     private Ui.Gauge gauge;
     private Ui.Spark spark;
-    private TextView stDown, stUp, stPeak, liveText;
+    private TextView stDown, stUp, stPeak, liveText, prevLive;
     private View liveDot;
     private ObjectAnimator pulse;
     private Perm pNotif, pBattery, pUsage, pAuto;
@@ -311,8 +311,10 @@ public class MainActivity extends Activity {
         prev.setGravity(Gravity.CENTER_VERTICAL);
         iconPrev = new ImageView(this);
         iconPrev.setBackground(Ui.glass(this, 14));
-        iconPrev.setPadding(dp(10), dp(10), dp(10), dp(10));
-        prev.addView(iconPrev, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        iconPrev.setPadding(dp(6), dp(6), dp(6), dp(6));
+        iconPrev.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        prev.addView(iconPrev, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(88)));
         LinearLayout ptxt = Ui.col(this);
         ptxt.addView(Ui.tv(this, "Live preview", 15, Ui.WHITE, true));
         ptxt.addView(Ui.tv(this, "This is how the icon looks in the top bar. It is a real notification icon, "
@@ -322,6 +324,10 @@ public class MainActivity extends Activity {
         ptp.leftMargin = dp(14);
         prev.addView(ptxt, ptp);
         root.addView(prev, Ui.lp(this, 10));
+        // live numbers under the preview: the exact values the status-bar icon is showing right now
+        prevLive = Ui.tv(this, "", 12, Ui.MUTED, true);
+        prevLive.setGravity(Gravity.CENTER);
+        root.addView(prevLive, Ui.lp(this, 6));
 
         // ---- style
         root.addView(Ui.section(this, "ICON STYLE"), Ui.lp(this, 22));
@@ -332,6 +338,16 @@ public class MainActivity extends Activity {
                 }), Ui.lp(this, 10));
         root.addView(Ui.tv(this, "Dual = download and upload in two rows. Big number = one value with its unit below "
                 + "(download when \"Both\" is selected).", 11, Ui.MUTED, false), Ui.lp(this, 8));
+        // ---- icon width: a wider canvas renders wider in the status bar on most phones
+        root.addView(Ui.tv(this, "Icon width", 13, Ui.WHITE, false), Ui.lp(this, 14));
+        root.addView(Ui.segmented(this, new String[]{"Narrow", "Normal", "Wide", "Extra wide"},
+                Prefs.iconWidth(sp), i -> {
+                    sp.edit().putInt("iconWidth", i).apply();
+                    applyPrefs();
+                }), Ui.lp(this, 8));
+        root.addView(Ui.tv(this, "Wide gives the numbers more room. On some Samsung versions the system shrinks "
+                + "a wide icon back into a square slot — if Wide looks smaller on your phone, keep Normal. "
+                + "Full width and colour always work in the overlay mode below.", 11, Ui.MUTED, false), Ui.lp(this, 8));
 
         // ---- speed type
         root.addView(Ui.section(this, "SPEED TYPE"), Ui.lp(this, 22));
@@ -374,10 +390,42 @@ public class MainActivity extends Activity {
             sp.edit().putInt("iconScale", p + 60).apply();
             lblSize.setText("Text size  \u00B7  " + (p + 60) + " %");
         }), Ui.lp(this, 4));
-        look.addView(toggleRow("Bold text", "Heavier strokes are easier to read in a small icon", "bold", true),
-                Ui.lp(this, 14));
+        look.addView(Ui.tv(this, "Font weight", 13, Ui.WHITE, false), Ui.lp(this, 16));
+        look.addView(Ui.segmented(this, new String[]{"Thin", "Normal", "Bold", "Heavy"},
+                Prefs.weight(sp), i -> {
+                    sp.edit().putInt("weight", i).apply();
+                    applyPrefs();
+                }), Ui.lp(this, 8));
+        look.addView(Ui.tv(this, "Thin is light and airy, Heavy is thick and easy to read at a glance.",
+                11, Ui.MUTED, false), Ui.lp(this, 8));
+        final TextView lblSpacing = Ui.tv(this, "Letter spacing  \u00B7  "
+                + (Prefs.spacing(sp) >= 0 ? "+" : "") + String.format(java.util.Locale.US, "%.2f", Prefs.spacing(sp) / 100f) + " em",
+                13, Ui.WHITE, false);
+        look.addView(lblSpacing, Ui.lp(this, 14));
+        look.addView(seek(18, Prefs.spacing(sp) + 6, p -> {
+            int v = p - 6;
+            sp.edit().putInt("spacing", v).apply();
+            lblSpacing.setText("Letter spacing  \u00B7  " + (v >= 0 ? "+" : "")
+                    + String.format(java.util.Locale.US, "%.2f", v / 100f) + " em");
+        }), Ui.lp(this, 4));
+        look.addView(Ui.tv(this, "Negative packs the numbers tighter (like a built-in meter), positive spreads them out.",
+                11, Ui.MUTED, false), Ui.lp(this, 8));
+        look.addView(Ui.tv(this, "Arrow size", 13, Ui.WHITE, false), Ui.lp(this, 14));
+        look.addView(Ui.segmented(this, new String[]{"Small", "Normal", "Large"},
+                Prefs.arrowSize(sp), i -> {
+                    sp.edit().putInt("arrowSize", i).apply();
+                    applyPrefs();
+                }), Ui.lp(this, 8));
+        look.addView(toggleRow("Short units", "Show K/s instead of KB/s in the icon and the speed readouts",
+                "shortUnits", false), Ui.lp(this, 14));
         look.addView(toggleRow("Show arrows", "Small \u2193 \u2191 marks in the Dual style", "arrows", true),
                 Ui.lp(this, 14));
+        // icon text colour: the real status-bar icon is always white (Android forces it), so this colour
+        // shows in the overlay text, in this preview when the overlay is on, and in the shade accent
+        look.addView(Ui.tv(this, "Icon text colour", 13, Ui.WHITE, false), Ui.lp(this, 16));
+        look.addView(Ui.tv(this, "The status-bar icon itself stays white — Android draws it in one system colour. "
+                + "This colour is used for the overlay text below.", 11, Ui.MUTED, false), Ui.lp(this, 4));
+        look.addView(iconColorRow(), Ui.lp(this, 8));
         look.addView(toggleRow("Upload on top", "Swap the rows in the Dual style", "upFirst", false),
                 Ui.lp(this, 14));
         look.addView(Ui.divider(this), Ui.dividerLp(this, 16));
@@ -388,7 +436,8 @@ public class MainActivity extends Activity {
         LinearLayout ovTxt = Ui.col(this);
         ovTxt.addView(Ui.tv(this, "Force colour on status bar", 13, Ui.WHITE, false));
         ovTxt.addView(Ui.tv(this, "Android shows notification icons in one system colour. This draws the speed "
-                + "text in your Accent colour over the status bar instead. Needs \"Display over other apps\".",
+                + "text in your Icon text colour over the status bar instead — full width, any colour, any size. "
+                + "Needs \"Display over other apps\".",
                 11, Ui.MUTED, false), Ui.lp(this, 3));
         ovRow.addView(ovTxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Ui.Toggle ovSw = new Ui.Toggle(this, sp.getBoolean("overlay", false), on -> {
@@ -542,12 +591,11 @@ public class MainActivity extends Activity {
         icons.setOrientation(LinearLayout.HORIZONTAL);
         icons.setGravity(Gravity.CENTER);
         icons.addView(iconBtn(R.drawable.ic_github, "https://github.com/softstudiobd"));
-        icons.addView(iconBtn(R.drawable.ic_facebook, "https://facebook.com/razibul.n1"));
         dev.addView(icons, Ui.lp(this, 14));
         root.addView(dev, Ui.lp(this, 22));
 
         // ---- version + license
-        TextView foot = Ui.tv(this, "NetPulse v4.4  \u00B7  PolyForm Noncommercial 1.0.0\n"
+        TextView foot = Ui.tv(this, "NetPulse v4.5  \u00B7  PolyForm Noncommercial 1.0.0\n"
                 + "Free for personal use — not for business.", 11, Ui.DIM, false);
         foot.setGravity(Gravity.CENTER);
         root.addView(foot, Ui.lp(this, 18));
@@ -613,6 +661,53 @@ public class MainActivity extends Activity {
         f.addView(s, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return f;
+    }
+
+    /** Icon text colour picker: Accent (-1) + white + the palette. Stored as "iconColor". */
+    private final TextView[] iconColorDots = new TextView[10];
+    private static final int[] ICON_COLOR_VALUES = {-1,
+            0xFFFFFFFF, 0xFFB6FF3B, 0xFF00E5FF, 0xFFFF2E93, 0xFFFF8A3D,
+            0xFFFFD54A, 0xFF7CFFCB, 0xFFB388FF, 0xFFFF6B1A};
+
+    private View iconColorRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        for (int i = 0; i < ICON_COLOR_VALUES.length; i++) {
+            final int idx = i;
+            TextView t = new TextView(this);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(32), dp(32));
+            p.setMargins(dp(4), dp(2), dp(4), dp(2));
+            t.setLayoutParams(p);
+            t.setOnClickListener(v -> {
+                sp.edit().putInt("iconColor", ICON_COLOR_VALUES[idx]).apply();
+                paintIconColorRow();
+                applyPrefs();
+            });
+            Ui.press(t);
+            iconColorDots[i] = t;
+            row.addView(t);
+        }
+        paintIconColorRow();
+        return row;
+    }
+
+    private void paintIconColorRow() {
+        int sel = Prefs.iconColor(sp);
+        for (int i = 0; i < iconColorDots.length; i++) {
+            if (iconColorDots[i] == null) continue;
+            GradientDrawable g;
+            if (ICON_COLOR_VALUES[i] == -1) {
+                g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, RAINBOW);
+            } else {
+                g = new GradientDrawable();
+                g.setColor(ICON_COLOR_VALUES[i]);
+            }
+            g.setShape(GradientDrawable.OVAL);
+            boolean on = ICON_COLOR_VALUES[i] == sel;
+            g.setStroke(dp(on ? 3 : 1), on ? Color.WHITE : 0x33FFFFFF);
+            iconColorDots[i].setBackground(g);
+        }
     }
 
     private void paintSwatches() {
@@ -769,42 +864,59 @@ public class MainActivity extends Activity {
             long tx = Math.max(0L, TrafficStats.getTotalTxBytes());
             String net = netName();
             boolean online = net != null;
-            if (lastT > 0) {
+            float d, u;
+            // the service's live values are the exact numbers the status-bar icon is showing — use them
+            // when fresh, so the preview can never disagree with the top bar (the old "0 B/s" bug)
+            if (now - SpeedService.liveAt < 5000L) {
+                d = SpeedService.liveDown;
+                u = SpeedService.liveUp;
+            } else if (lastT > 0) {
                 long dt = Math.max(1L, now - lastT);
-                float d = Math.max(0L, rx - lastRx) * 1000f / dt;
-                float u = Math.max(0L, tx - lastTx) * 1000f / dt;
+                d = Math.max(0L, rx - lastRx) * 1000f / dt;
+                u = Math.max(0L, tx - lastTx) * 1000f / dt;
                 if (!online) {
                     d = 0f;
                     u = 0f;
                 }
-                boolean bits = sp.getBoolean("bits", false);
-                int unit = Prefs.unitMode(sp);
-                boolean upMain = sp.getInt("show", Prefs.SHOW_BOTH) == Prefs.SHOW_UP;
-                float main = upMain ? u : d;
-                int col = Prefs.color(sp, main);
-                peak = Math.max(peak, Math.max(d, u));
-
-                float thr = Prefs.idleKb(sp) * 1024f;
-                if (d < thr && u < thr) prevIdle++; else prevIdle = 0;
-                boolean hidden = sp.getBoolean("hideIdle", false) && online && prevIdle > 10;
-                if (hidden) {
-                    iconPrev.setImageResource(R.drawable.ic_idle_dot);
-                } else {
-                    iconPrev.setImageBitmap(IconArt.draw(sp, d, u));
-                }
-                gauge.setUnit(unit);
-                gauge.setTarget(main, bits, col, online ? (upMain ? "UPLOAD" : "DOWNLOAD") : "OFFLINE");
-                spark.push(d, u, col);
-                String[] fd = Fmt.speedFixed(d, bits, unit), fu = Fmt.speedFixed(u, bits, unit),
-                        fp = Fmt.speedFixed(peak, bits, unit);
-                stDown.setText(fd[0] + " " + fd[1]);
-                stDown.setTextColor(col);
-                stUp.setText(fu[0] + " " + fu[1]);
-                stPeak.setText(fp[0] + " " + fp[1]);
-
-                liveText.setText(online ? "LIVE  \u00B7  " + net : "OFFLINE");
-                ((GradientDrawable) liveDot.getBackground()).setColor(online ? Ui.GOOD : Ui.BAD);
+            } else {
+                d = 0f;
+                u = 0f;
             }
+            boolean bits = sp.getBoolean("bits", false);
+            int unit = Prefs.unitMode(sp);
+            boolean shortUnits = Prefs.shortUnits(sp);
+            boolean upMain = sp.getInt("show", Prefs.SHOW_BOTH) == Prefs.SHOW_UP;
+            float main = upMain ? u : d;
+            int col = Prefs.iconColour(sp, main);
+            peak = Math.max(peak, Math.max(d, u));
+
+            float thr = Prefs.idleKb(sp) * 1024f;
+            if (d < thr && u < thr) prevIdle++; else prevIdle = 0;
+            boolean hidden = sp.getBoolean("hideIdle", false) && online && prevIdle > 10;
+            if (hidden) {
+                iconPrev.setImageResource(R.drawable.ic_idle_dot);
+            } else {
+                iconPrev.setImageBitmap(IconArt.draw(sp, d, u));
+            }
+            // when the overlay is on, the preview shows the icon in the chosen colour, like the top bar
+            if (Overlay.wanted(sp, MainActivity.this)) {
+                iconPrev.setColorFilter(col, android.graphics.PorterDuff.Mode.SRC_IN);
+            } else {
+                iconPrev.clearColorFilter();
+            }
+            gauge.setUnit(unit);
+            gauge.setTarget(main, bits, col, online ? (upMain ? "UPLOAD" : "DOWNLOAD") : "OFFLINE");
+            spark.push(d, u, col);
+            String[] fd = Fmt.speedFixed(d, bits, unit, shortUnits), fu = Fmt.speedFixed(u, bits, unit, shortUnits),
+                    fp = Fmt.speedFixed(peak, bits, unit, shortUnits);
+            stDown.setText(fd[0] + " " + fd[1]);
+            stDown.setTextColor(col);
+            stUp.setText(fu[0] + " " + fu[1]);
+            stPeak.setText(fp[0] + " " + fp[1]);
+            prevLive.setText("\u2193 " + fd[0] + " " + fd[1] + "   \u00B7   \u2191 " + fu[0] + " " + fu[1]);
+
+            liveText.setText(online ? "LIVE  \u00B7  " + net : "OFFLINE");
+            ((GradientDrawable) liveDot.getBackground()).setColor(online ? Ui.GOOD : Ui.BAD);
             lastRx = rx;
             lastTx = tx;
             lastT = now;

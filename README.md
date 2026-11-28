@@ -5,23 +5,30 @@ Written in plain Java, **zero third-party dependencies**.
 
 ## Download
 
-[⬇️ Download APK — v4.4](https://github.com/softstudiobd/NetPulse-/releases/download/v4.4/app-release.apk)
+[⬇️ Download APK — v4.5](https://github.com/softstudiobd/NetPulse-/releases/download/v4.5/app-release.apk)
 
 ## Features
 - Live download / upload speed as a **status-bar icon** (a real notification icon, placed by the system, never overlaps other icons), updated every 0.5-5 seconds
 - Icon styles: Dual (download + upload in two rows) or Big number (value over unit)
 - Speed type: Download, Upload, Both or Total; Bytes or Bits
 - Fixed units: Auto, B/s, KB/s, MB/s or GB/s — the unit never changes with the speed
-- Customise the icon: font, text size, bold, arrows, row order, hide when idle (with an adjustable idle threshold), refresh rate
-- Live preview of the icon inside the app
+- Customise the icon: font, font weight (Thin / Normal / Bold / Heavy), text size, letter spacing, icon width (Narrow / Normal / Wide / Extra wide), arrow size, short units (K/s), icon text colour, arrows, row order, hide when idle (with an adjustable idle threshold), refresh rate
+- Live preview of the icon inside the app — it shows the exact same live values as the status bar, plus the numbers underneath
 - Keeps running after the app is swiped from recents; restarts itself after boot or if the system stops it (watchdog: 15-minute job + a heartbeat you can set to 1 / 2 / 5 / 10 minutes)
 - Sleeps completely when there is no network (no polling, no wake locks)
 - Data usage: today / this billing cycle, 30-day chart, per-app breakdown (Mobile / Wi-Fi)
 - Monthly data-plan limit with alerts at levels you choose (first alert 50-95%, second alert 90-100%)
 - Fixed icon text size: B / KB / MB always draw at the size you chose
-- Optional "Force colour" overlay: speed text in your accent colour over the status bar, with an optional dark pill behind the text
+- Optional "Force colour" overlay: speed text in your icon text colour over the status bar — full width, any colour, any size — with an optional dark pill behind the text
 - Built-in speed test (ping, download, upload) with a live speedometer, server choice (Auto / Cloudflare / OVH / Tele2 / Hetzner) and saved history you can clear
 - Accent colour themes (app and notification shade): fixed colours, Heat (follows speed), Rainbow, Custom hue, Ember Orange
+
+## What's new in v4.5
+- Icon studio: font weight (Thin / Normal / Bold / Heavy), letter spacing (-0.06 to +0.12 em), icon width (Narrow / Normal / Wide / Extra wide), arrow size (Small / Normal / Large), short units (K/s instead of KB/s), icon text colour
+- Live preview fixed: it now shows the exact same live values as the status-bar icon (it used to sample separately and could show 0 while the top bar showed speed), is bigger and never squashes a wide icon, and shows the live numbers underneath
+- The overlay (Force colour) now uses the new weight, spacing and icon colour, so it looks exactly like the preview
+- Developer card: GitHub only — the Facebook button is removed
+- The status-bar icon itself stays white (Android draws notification icons in one system colour); colour and full width are available through the overlay
 
 ## What's new in v4.4
 - Notification speed: fixed units (Auto / B / KB / MB / GB), refresh choices 0.5 s – 5 s, hide-when-idle with an adjustable threshold

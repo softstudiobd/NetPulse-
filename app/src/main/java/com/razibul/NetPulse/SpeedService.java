@@ -56,7 +56,12 @@ public class SpeedService extends Service {
     // cached prefs
     private int show, refreshMs, unit;
     private float idleThr;
-    private boolean bits, hideIdle, showUsage, hiddenIcon;
+    private boolean bits, hideIdle, showUsage, hiddenIcon, shortUnits;
+
+    /** Latest live speeds, shared in-memory with the activity's preview (same process, zero disk I/O).
+     * Updated on every tick; liveAt is the elapsedRealtime() of the last update. */
+    public static volatile float liveDown, liveUp;
+    public static volatile long liveAt;
 
     // state
     private Network cur;
@@ -224,6 +229,9 @@ public class SpeedService extends Service {
             shown = false;
             lastDown = 0f;
             lastUp = 0f;
+            liveDown = 0f;
+            liveUp = 0f;
+            liveAt = SystemClock.elapsedRealtime();
             lastKey = "";
             render();
         }
@@ -363,6 +371,7 @@ public class SpeedService extends Service {
         refreshMs = Prefs.refreshMs(sp);
         unit = Prefs.unitMode(sp);
         idleThr = Prefs.idleKb(sp) * 1024f;
+        shortUnits = Prefs.shortUnits(sp);
     }
 
     private void update() {
@@ -381,6 +390,9 @@ public class SpeedService extends Service {
         }
         lastDown = d;
         lastUp = u;
+        liveDown = d;
+        liveUp = u;
+        liveAt = SystemClock.elapsedRealtime();
         if (d < idleThr && u < idleThr) { if (idleTicks < 1000) idleTicks++; } else idleTicks = 0;
         render();
     }
@@ -389,17 +401,23 @@ public class SpeedService extends Service {
 
     private void render() {
         float d = lastDown, u = lastUp;
-        String[] fd = Fmt.speedFixed(d, bits, unit), fu = Fmt.speedFixed(u, bits, unit);
+        String[] fd = Fmt.speedFixed(d, bits, unit, shortUnits), fu = Fmt.speedFixed(u, bits, unit, shortUnits);
         // hide-when-idle: after ~10 idle ticks show only a small dot (the foreground notification stays alive)
         boolean hidden = hideIdle && connected && idleTicks > 10;
         if (hidden != hiddenIcon) {
             hiddenIcon = hidden;
             if (hidden && overlay != null) overlay.hide();
         }
-        int col = Prefs.color(sp, d);
+        int col = Prefs.iconColour(sp, d);
+        // the key includes every icon-studio setting, so changing one re-draws immediately
         String key = Fmt.compactFixed(d, bits, unit) + "|" + Fmt.compactFixed(u, bits, unit) + "|" + fd[0] + fd[1] + "|" + fu[0] + fu[1]
-                + "|" + Fmt.speedFixed(d + u, bits, unit)[0] + Fmt.speedFixed(d + u, bits, unit)[1] + "|" + hidden + "|" + col
-                + "|" + usageText + "|" + connected;
+                + "|" + Fmt.speedFixed(d + u, bits, unit, shortUnits)[0] + Fmt.speedFixed(d + u, bits, unit, shortUnits)[1] + "|" + hidden + "|" + col
+                + "|" + usageText + "|" + connected
+                + "|" + Prefs.iconWidth(sp) + "|" + Prefs.weight(sp) + "|" + Prefs.spacing(sp)
+                + "|" + Prefs.arrowSize(sp) + "|" + shortUnits
+                + "|" + sp.getInt("iconStyle", Prefs.STYLE_DUAL) + "|" + sp.getInt("font", 0)
+                + "|" + sp.getInt("iconScale", 100)
+                + "|" + sp.getBoolean("arrows", true) + "|" + sp.getBoolean("upFirst", false);
         if (key.equals(lastKey)) return;
         lastKey = key;
         postNotification(d, u, fd, fu, col);
@@ -414,8 +432,8 @@ public class SpeedService extends Service {
     }
 
     private Notification buildSpeed(float d, float u) {
-        String[] fd = Fmt.speedFixed(d, bits, unit), fu = Fmt.speedFixed(u, bits, unit);
-        int accent = Prefs.color(sp, d);
+        String[] fd = Fmt.speedFixed(d, bits, unit, shortUnits), fu = Fmt.speedFixed(u, bits, unit, shortUnits);
+        int accent = Prefs.iconColour(sp, d);
         boolean ov = Overlay.wanted(sp, this) && !hiddenIcon;
         Icon smallIcon;
         if (ov) {
@@ -437,7 +455,7 @@ public class SpeedService extends Service {
         } else if (show == Prefs.SHOW_UP) {
             title = "\u2191 " + fu[0] + " " + fu[1];
         } else if (show == Prefs.SHOW_TOTAL) {
-            String[] ft = Fmt.speedFixed(d + u, bits, unit);
+            String[] ft = Fmt.speedFixed(d + u, bits, unit, shortUnits);
             title = "\u2195 " + ft[0] + " " + ft[1];
         } else {
             title = "\u2193 " + fd[0] + " " + fd[1] + "    \u2191 " + fu[0] + " " + fu[1];
