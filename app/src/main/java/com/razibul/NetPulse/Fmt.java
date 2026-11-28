@@ -62,23 +62,24 @@ final class Fmt {
         if (bits) {
             float b = bps * 8f;
             if (unit == 1) return new String[]{String.valueOf((int) b), "bps"};
-            if (unit == 2) return new String[]{String.valueOf((int) (b / 1000f)), "Kbps"};
+            if (unit == 2) return new String[]{dec(b / 1000f), "Kbps"};
             if (unit == 3) return new String[]{dec(b / 1000000f), "Mbps"};
             return new String[]{dec(b / 1000000000f), "Gbps"};
         }
         if (unit == 1) return new String[]{String.valueOf((int) bps), "B/s"};
-        if (unit == 2) return new String[]{String.valueOf((int) (bps / 1024f)), "KB/s"};
+        if (unit == 2) return new String[]{dec(bps / 1024f), "KB/s"};
         if (unit == 3) return new String[]{dec(bps / 1048576f), "MB/s"};
         return new String[]{dec(bps / 1073741824f), "GB/s"};
     }
 
-    /** Fixed-unit compact form for the status icon (unit 0 = auto, same as compact()). */
+    /** Fixed-unit compact form for the status icon (unit 0 = auto, same as compact()).
+     *  KB uses dec() like MB/GB, so a slow speed never collapses to "0K": 75 B/s -> "0.1K". */
     static String compactFixed(float bps, boolean bits, int unit) {
         if (unit <= 0 || unit > 4) return compact(bps, bits);
         float v = bits ? bps * 8f : bps;
         float k = bits ? 1000f : 1024f;
         if (unit == 1) return ((int) v) + (bits ? "b" : "B");
-        if (unit == 2) return ((int) (v / k)) + "K";
+        if (unit == 2) return dec(v / k) + "K";
         if (unit == 3) return dec(v / (k * k)) + "M";
         return dec(v / (k * k * k)) + "G";
     }

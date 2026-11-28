@@ -400,6 +400,12 @@ public class SpeedService extends Service {
     // ---------------------------------------------------------------- drawing
 
     private void render() {
+        // the fixed unit must never go stale: re-read it (and bits/shortUnits) on every render,
+        // so the title can never show the old unit after a settings change or a watchdog restart.
+        // Plain in-memory map reads, no disk I/O — negligible cost once per tick.
+        unit = Prefs.unitMode(sp);
+        bits = sp.getBoolean("bits", false);
+        shortUnits = Prefs.shortUnits(sp);
         float d = lastDown, u = lastUp;
         String[] fd = Fmt.speedFixed(d, bits, unit, shortUnits), fu = Fmt.speedFixed(u, bits, unit, shortUnits);
         // hide-when-idle: after ~10 idle ticks show only a small dot (the foreground notification stays alive)
@@ -414,7 +420,7 @@ public class SpeedService extends Service {
                 + "|" + Fmt.speedFixed(d + u, bits, unit, shortUnits)[0] + Fmt.speedFixed(d + u, bits, unit, shortUnits)[1] + "|" + hidden + "|" + col
                 + "|" + usageText + "|" + connected
                 + "|" + Prefs.iconWidth(sp) + "|" + Prefs.weight(sp) + "|" + Prefs.spacing(sp)
-                + "|" + Prefs.arrowSize(sp) + "|" + shortUnits
+                + "|" + Prefs.arrowSize(sp) + "|" + shortUnits + "|" + unit + "|" + bits
                 + "|" + sp.getInt("iconStyle", Prefs.STYLE_DUAL) + "|" + sp.getInt("font", 0)
                 + "|" + sp.getInt("iconScale", 100)
                 + "|" + sp.getBoolean("arrows", true) + "|" + sp.getBoolean("upFirst", false);
@@ -432,6 +438,11 @@ public class SpeedService extends Service {
     }
 
     private Notification buildSpeed(float d, float u) {
+        // same fresh re-read as render(): buildSpeed is also called straight from goForeground()
+        // (heartbeat / watchdog restarts), so it must never trust the cached unit/bits either
+        unit = Prefs.unitMode(sp);
+        bits = sp.getBoolean("bits", false);
+        shortUnits = Prefs.shortUnits(sp);
         String[] fd = Fmt.speedFixed(d, bits, unit, shortUnits), fu = Fmt.speedFixed(u, bits, unit, shortUnits);
         int accent = Prefs.iconColour(sp, d);
         boolean ov = Overlay.wanted(sp, this) && !hiddenIcon;

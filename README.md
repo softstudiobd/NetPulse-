@@ -5,7 +5,7 @@ Written in plain Java, **zero third-party dependencies**.
 
 ## Download
 
-[⬇️ Download APK — v4.5](https://github.com/softstudiobd/NetPulse-/releases/download/v4.5/app-release.apk)
+[⬇️ Download APK — v4.5.1](https://github.com/softstudiobd/NetPulse-/releases/download/v4.5.1/app-release.apk)
 
 ## Features
 - Live download / upload speed as a **status-bar icon** (a real notification icon, placed by the system, never overlaps other icons), updated every 0.5-5 seconds
@@ -22,6 +22,10 @@ Written in plain Java, **zero third-party dependencies**.
 - Optional "Force colour" overlay: speed text in your icon text colour over the status bar — full width, any colour, any size — with an optional dark pill behind the text
 - Built-in speed test (ping, download, upload) with a live speedometer, server choice (Auto / Cloudflare / OVH / Tele2 / Hetzner) and saved history you can clear
 - Accent colour themes (app and notification shade): fixed colours, Heat (follows speed), Rainbow, Custom hue, Ember Orange
+
+## What's new in v4.5.1
+- Fixed-unit bug fixed: the selected unit (KB / MB / GB) is now honoured everywhere — status icon (both styles), notification title, Live preview and overlay. Before, the notification title could keep showing the old unit (Byte) after a settings change or a watchdog restart, because it was drawn from a cached value; the unit is now re-read fresh on every render
+- Slow speeds no longer collapse to 0 in a fixed unit: with KB selected, 75 B/s shows "0.1 KB/s" (icon "0.1K") and 8.7 KB/s shows "8.5 KB/s" — one decimal, like the MB/GB units already did
 
 ## What's new in v4.5
 - Icon studio: font weight (Thin / Normal / Bold / Heavy), letter spacing (-0.06 to +0.12 em), icon width (Narrow / Normal / Wide / Extra wide), arrow size (Small / Normal / Large), short units (K/s instead of KB/s), icon text colour
