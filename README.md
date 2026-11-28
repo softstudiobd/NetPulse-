@@ -5,13 +5,13 @@ Written in plain Java, **zero third-party dependencies**.
 
 ## Download
 
-[⬇️ Download APK — v4.5.1](https://github.com/softstudiobd/NetPulse-/releases/download/v4.5.1/app-release.apk)
+[⬇️ Download APK — v4.5.2](https://github.com/softstudiobd/NetPulse-/releases/download/v4.5.2/app-release.apk)
 
 ## Features
 - Live download / upload speed as a **status-bar icon** (a real notification icon, placed by the system, never overlaps other icons), updated every 0.5-5 seconds
 - Icon styles: Dual (download + upload in two rows) or Big number (value over unit)
 - Speed type: Download, Upload, Both or Total; Bytes or Bits
-- Fixed units: Auto, B/s, KB/s, MB/s or GB/s — the unit never changes with the speed
+- Fixed units: Auto, B/s, KB/s, MB/s or GB/s — the selected unit is the minimum: it never scales down, but if the speed grows past it the display steps up (KB/s selected + 5 MB/s shows "5.0 MB/s", + 1.5 GB/s shows "1.5 GB/s")
 - Customise the icon: font, font weight (Thin / Normal / Bold / Heavy), text size, letter spacing, icon width (Narrow / Normal / Wide / Extra wide), arrow size, short units (K/s), icon text colour, arrows, row order, hide when idle (with an adjustable idle threshold), refresh rate
 - Live preview of the icon inside the app — it shows the exact same live values as the status bar, plus the numbers underneath
 - Keeps running after the app is swiped from recents; restarts itself after boot or if the system stops it (watchdog: 15-minute job + a heartbeat you can set to 1 / 2 / 5 / 10 minutes)
@@ -22,6 +22,9 @@ Written in plain Java, **zero third-party dependencies**.
 - Optional "Force colour" overlay: speed text in your icon text colour over the status bar — full width, any colour, any size — with an optional dark pill behind the text
 - Built-in speed test (ping, download, upload) with a live speedometer, server choice (Auto / Cloudflare / OVH / Tele2 / Hetzner) and saved history you can clear
 - Accent colour themes (app and notification shade): fixed colours, Heat (follows speed), Rainbow, Custom hue, Ember Orange
+
+## What's new in v4.5.2
+- Fixed unit is now a minimum unit: KB/s selected stays KB/s at slow speeds (75 B/s still shows "0.1 KB/s"), but when the speed grows the display steps up automatically — 5 MB/s shows "5.0 MB/s", 1.5 GB/s shows "1.5 GB/s". Same in bits mode (Kbps selected + 8 Mbps shows "8.0 Mbps"). Applies everywhere at once: status icon, notification title, Live preview, overlay and gauge
 
 ## What's new in v4.5.1
 - Fixed-unit bug fixed: the selected unit (KB / MB / GB) is now honoured everywhere — status icon (both styles), notification title, Live preview and overlay. Before, the notification title could keep showing the old unit (Byte) after a settings change or a watchdog restart, because it was drawn from a cached value; the unit is now re-read fresh on every render

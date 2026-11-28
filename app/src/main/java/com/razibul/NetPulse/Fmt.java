@@ -34,10 +34,24 @@ final class Fmt {
 
     /**
      * Fixed-unit speed: {number, unit}. unit: 0 = auto (same as speed()), 1 = B/bps,
-     * 2 = KB/Kbps, 3 = MB/Mbps, 4 = GB/Gbps. The unit never changes with the value.
+     * 2 = KB/Kbps, 3 = MB/Mbps, 4 = GB/Gbps. The fixed unit is a MINIMUM: the value
+     * never scales down below it, but if it reaches the divisor (1024 bytes / 1000 bits)
+     * the display steps up — KB selected + 5 MB/s shows "5.0 MB/s".
      */
     static String[] speedFixed(float bps, boolean bits, int unit) {
         return speedFixed(bps, bits, unit, false);
+    }
+
+    /** Effective unit for a fixed-unit render: step up while the value in the
+     *  current unit reaches the divisor. Never steps down below the selected unit. */
+    private static int effectiveUnit(float bps, boolean bits, int unit) {
+        float v = bits ? bps * 8f : bps;
+        float k = bits ? 1000f : 1024f;
+        float div = 1f;
+        for (int i = 1; i < unit; i++) div *= k;
+        int eff = unit;
+        while (eff < 4 && v / div >= k) { eff++; div *= k; }
+        return eff;
     }
 
     /** Same as speedFixed(), but shortUnits=true gives compact units ("K/s" instead of "KB/s"). */
@@ -59,6 +73,7 @@ final class Fmt {
             return f;
         }
         if (unit <= 0 || unit > 4) return speed(bps, bits);
+        unit = effectiveUnit(bps, bits, unit);
         if (bits) {
             float b = bps * 8f;
             if (unit == 1) return new String[]{String.valueOf((int) b), "bps"};
@@ -73,9 +88,12 @@ final class Fmt {
     }
 
     /** Fixed-unit compact form for the status icon (unit 0 = auto, same as compact()).
-     *  KB uses dec() like MB/GB, so a slow speed never collapses to "0K": 75 B/s -> "0.1K". */
+     *  KB uses dec() like MB/GB, so a slow speed never collapses to "0K": 75 B/s -> "0.1K".
+     *  The fixed unit is a minimum: it steps up like speedFixed() when the value
+     *  reaches the divisor (KB + 5 MB/s -> "5.0M"). */
     static String compactFixed(float bps, boolean bits, int unit) {
         if (unit <= 0 || unit > 4) return compact(bps, bits);
+        unit = effectiveUnit(bps, bits, unit);
         float v = bits ? bps * 8f : bps;
         float k = bits ? 1000f : 1024f;
         if (unit == 1) return ((int) v) + (bits ? "b" : "B");

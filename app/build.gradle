@@ -10,8 +10,8 @@ android {
         applicationId "com.razibul.NetPulse"
         minSdk 26
         targetSdk 34
-        versionCode 12
-        versionName "4.5.1"
+        versionCode 13
+        versionName "4.5.2"
 
         // 64-bit build: only arm64-v8a native code is packaged (this app has no native code, so it is pure Java)
         ndk {

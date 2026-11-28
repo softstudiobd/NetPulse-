@@ -1,6 +1,6 @@
-name: Build NetPulse APK (v4.5.1)
+name: Build NetPulse APK (v4.5.2)
 
-# One-shot build for the v4.5.1 release APK. Triggered manually only.
+# One-shot build for the v4.5.2 release APK. Triggered manually only.
 # NOTE: android-actions/setup-android@v3 is NOT used — its default package
 # list includes the obsolete "tools" package and sdkmanager exits 1.
 # The ubuntu runner already has an Android SDK; we only add API 34 + build-tools.
@@ -70,7 +70,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: netpulse-4.5.1-apk
+          name: netpulse-4.5.2-apk
           path: app/build/outputs/apk/release/app-release.apk
           retention-days: 3
 

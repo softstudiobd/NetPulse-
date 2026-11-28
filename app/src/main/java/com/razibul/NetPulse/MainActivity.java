@@ -372,7 +372,7 @@ public class MainActivity extends Activity {
                     sp.edit().putInt("unitMode", i).apply();
                     applyPrefs();
                 }), Ui.lp(this, 10));
-        root.addView(Ui.tv(this, "Fixed units always show the same unit; Auto picks the best one for the speed.",
+        root.addView(Ui.tv(this, "Fixed unit is the minimum — if the speed grows past it, the display steps up to MB/s or GB/s. Auto picks the best one for the speed.",
                 11, Ui.MUTED, false), Ui.lp(this, 8));
 
         // ---- text look
