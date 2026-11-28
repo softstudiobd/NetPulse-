@@ -1,0 +1,79 @@
+name: Build NetPulse APK (v4.5.1)
+
+# One-shot build for the v4.5.1 release APK. Triggered manually only.
+# NOTE: android-actions/setup-android@v3 is NOT used — its default package
+# list includes the obsolete "tools" package and sdkmanager exits 1.
+# The ubuntu runner already has an Android SDK; we only add API 34 + build-tools.
+# Signing: the release APK is signed with the permanent Soft Studio BD
+# release keystore (GitHub Actions secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD,
+# KEY_ALIAS, KEY_PASSWORD). The build FAILS if the keystore is missing or the
+# APK signer fingerprint does not match the keystore — it never falls back
+# to debug signing in CI. Secrets are only referenced, never echoed.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK (preinstalled on the runner)
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          SDKMGR=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKMGR --licenses || true
+          yes | $SDKMGR "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "KEYSTORE_BASE64 secret is empty"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.keystore"
+          if [ ! -s "$GITHUB_WORKSPACE/release.keystore" ]; then echo "keystore file empty"; exit 1; fi
+          keytool -list -keystore "$GITHUB_WORKSPACE/release.keystore" -storepass:env KEYSTORE_PASSWORD | head -5
+
+      - name: Build release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Verify release signature
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          APKSIGNER=/usr/local/lib/android/sdk/build-tools/34.0.0/apksigner
+          EXPECTED=$(keytool -list -v -keystore "$GITHUB_WORKSPACE/release.keystore" -storepass:env KEYSTORE_PASSWORD | grep 'SHA256:' | head -1 | awk '{print $2}' | tr -d ':' | tr 'a-z' 'A-Z')
+          ACTUAL=$($APKSIGNER verify --print-certs "$APK" | grep 'SHA-256 digest' | head -1 | awk '{print $NF}' | tr -d ':' | tr 'a-z' 'A-Z')
+          echo "keystore fingerprint: $EXPECTED"
+          echo "apk signer fingerprint: $ACTUAL"
+          if [ -z "$EXPECTED" ] || [ -z "$ACTUAL" ] || [ "$EXPECTED" != "$ACTUAL" ]; then echo "SIGNER MISMATCH — not signed with the release keystore"; exit 1; fi
+          $APKSIGNER verify "$APK" && echo "apksigner verify OK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: netpulse-4.5.1-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 3
+
+      - name: Remove keystore from runner
+        if: always()
+        run: rm -f "$GITHUB_WORKSPACE/release.keystore"

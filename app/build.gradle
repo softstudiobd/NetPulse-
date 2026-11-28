@@ -19,10 +19,27 @@ android {
         }
     }
 
+    signingConfigs {
+        // Permanent Soft Studio BD release keystore. CI provides the keystore
+        // via env vars (see .github/workflows/build-apk.yml); local builds
+        // without the env vars fall back to the debug keystore below.
+        // Defaults use ?: so configuration never NPEs when env vars are absent.
+        release {
+            storeFile file(System.getenv('KEYSTORE_PATH') ?: 'release.keystore')
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias System.getenv('KEY_ALIAS') ?: 'netpulse'
+            keyPassword System.getenv('KEY_PASSWORD')
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            if (System.getenv('KEYSTORE_PASSWORD')) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
         }
     }
 
